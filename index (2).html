@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEO-MANAGER PRO</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide React via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.383.0/umd/lucide.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    // Shim para expor ícones Lucide como componentes React
+    const { Plus, CheckCircle, Circle, Trash2, Users, ClipboardList, ChevronLeft, ChevronRight, Calendar: CalendarIcon } = (() => {
+      const icons = {};
+      const iconNames = ['Plus','CheckCircle','Circle','Trash2','Users','ClipboardList','ChevronLeft','ChevronRight','Calendar'];
+      iconNames.forEach(name => {
+        icons[name] = ({ size = 24, ...props }) => {
+          const iconData = lucide[name];
+          if (!iconData) return null;
+          const [tag, attrs, children] = iconData;
+          const svgProps = {
+            ...attrs,
+            width: size,
+            height: size,
+            ...props,
+            fill: 'none',
+            stroke: 'currentColor',
+            strokeWidth: 2,
+            strokeLinecap: 'round',
+            strokeLinejoin: 'round',
+          };
+          return React.createElement(
+            'svg',
+            svgProps,
+            ...(children || []).map(([childTag, childAttrs], i) =>
+              React.createElement(childTag, { key: i, ...childAttrs })
+            )
+          );
+        };
+      });
+      return icons;
+    })();
+
+    // ─── Componente original sem nenhuma alteração ───────────────────────────
+    function App() {
+      const [clientes, setClientes] = React.useState([]);
+      const [tarefas, setTarefas] = React.useState([]);
+      const [novoCliente, setNovoCliente] = React.useState('');
+      const [novaTarefa, setNovaTarefa] = React.useState({ clienteId: '', descricao: '' });
+      const [currentDate, setCurrentDate] = React.useState(new Date());
+
+      const adicionarCliente = (e) => {
+        e.preventDefault();
+        if (!novoCliente.trim()) return;
+        setClientes([...clientes, { id: Date.now(), nome: novoCliente }]);
+        setNovoCliente('');
+      };
+
+      const adicionarTarefa = (e) => {
+        e.preventDefault();
+        if (!novaTarefa.clienteId || !novaTarefa.descricao.trim()) return;
+        setTarefas([...tarefas, { id: Date.now(), ...novaTarefa, concluida: false }]);
+        setNovaTarefa({ clienteId: novaTarefa.clienteId, descricao: '' });
+      };
+
+      const alternarTarefa = (id) => {
+        setTarefas(tarefas.map(t => t.id === id ? { ...t, concluida: !t.concluida } : t));
+      };
+
+      const deletarTarefa = (id) => setTarefas(tarefas.filter(t => t.id !== id));
+
+      const getDaysInMonth = (date) => {
+        const year = date.getFullYear();
+        const month = date.getMonth();
+        const firstDay = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        return { firstDay, daysInMonth };
+      };
+
+      const { firstDay, daysInMonth } = getDaysInMonth(currentDate);
+      const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
+      const blanks = Array.from({ length: firstDay }, (_, i) => i);
+
+      const nextMonth = () => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1));
+      const prevMonth = () => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1));
+
+      return (
+        <div className="min-h-screen bg-slate-950 text-blue-100 p-4 md:p-8 font-sans selection:bg-blue-500 selection:text-white">
+          <div className="max-w-7xl mx-auto">
+            <header className="mb-8 border-b border-blue-900/50 pb-6">
+              <h1 className="text-4xl font-extrabold tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300 drop-shadow-[0_0_10px_rgba(56,189,248,0.5)]">
+                NEO-MANAGER PRO
+              </h1>
+              <p className="text-blue-400/60 mt-2 tracking-widest uppercase text-sm font-semibold">Sistema de Gestão Integrado</p>
+            </header>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* PAINEL DE CONTROLE (Esquerda) */}
+              <div className="space-y-6">
+                <section className="bg-slate-900/50 border border-blue-900/30 p-6 rounded-2xl backdrop-blur-md shadow-[0_0_20px_rgba(0,0,0,0.3)]">
+                  <h2 className="flex items-center gap-2 text-xl font-semibold mb-4 text-blue-300"><Users size={20} /> Cadastrar Cliente</h2>
+                  <form onSubmit={adicionarCliente} className="flex gap-2">
+                    <input 
+                      className="flex-1 bg-slate-950 border border-blue-800/50 p-3 rounded-xl focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-blue-100 transition-all" 
+                      value={novoCliente} 
+                      onChange={(e) => setNovoCliente(e.target.value)} 
+                      placeholder="Nome do novo agente" 
+                    />
+                    <button className="bg-blue-600 hover:bg-blue-500 text-white p-3 rounded-xl shadow-[0_0_15px_rgba(37,99,235,0.4)] transition-all transform hover:scale-105"><Plus /></button>
+                  </form>
+                </section>
+
+                <section className="bg-slate-900/50 border border-blue-900/30 p-6 rounded-2xl backdrop-blur-md shadow-[0_0_20px_rgba(0,0,0,0.3)]">
+                  <h2 className="flex items-center gap-2 text-xl font-semibold mb-4 text-blue-300"><ClipboardList size={20} /> Atribuir Tarefa</h2>
+                  <form onSubmit={adicionarTarefa} className="flex flex-col gap-3">
+                    <select className="bg-slate-950 border border-blue-800/50 p-3 rounded-xl text-blue-100 focus:border-blue-500 focus:outline-none" value={novaTarefa.clienteId} onChange={(e) => setNovaTarefa({...novaTarefa, clienteId: e.target.value})}>
+                      <option value="">Selecione o Cliente</option>
+                      {clientes.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
+                    </select>
+                    <input className="bg-slate-950 border border-blue-800/50 p-3 rounded-xl text-blue-100 focus:border-blue-500 focus:outline-none" value={novaTarefa.descricao} onChange={(e) => setNovaTarefa({...novaTarefa, descricao: e.target.value})} placeholder="Descrição do objetivo" />
+                    <button className="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-3 rounded-xl shadow-[0_0_15px_rgba(8,145,178,0.4)] transition-all">Ativar Tarefa</button>
+                  </form>
+                </section>
+              </div>
+
+              {/* LISTA DE TAREFAS (Centro) */}
+              <div className="lg:col-span-1 bg-slate-900/30 border border-blue-900/20 p-6 rounded-2xl backdrop-blur-sm shadow-inner overflow-hidden">
+                <h2 className="text-xl font-semibold mb-6 text-blue-200 border-b border-blue-900/50 pb-2">Tarefas Ativas</h2>
+                <div className="space-y-4 max-h-[500px] overflow-y-auto pr-2 custom-scrollbar">
+                  {tarefas.length === 0 && <p className="text-blue-500/50 italic text-center py-10">Nenhuma tarefa operacional detectada.</p>}
+                  {tarefas.map(tarefa => {
+                    const cliente = clientes.find(c => c.id == tarefa.clienteId);
+                    return (
+                      <div key={tarefa.id} className={`group flex items-center justify-between p-4 rounded-xl border transition-all duration-300 ${tarefa.concluida ? 'bg-blue-950/20 border-blue-900/30' : 'bg-slate-800/50 border-blue-800/50 hover:border-blue-500'}`}>
+                        <div className="flex items-center gap-3">
+                          <button onClick={() => alternarTarefa(tarefa.id)} className={`transition-transform active:scale-90 ${tarefa.concluida ? 'text-green-400' : 'text-blue-500 hover:text-blue-300'}`}>
+                            {tarefa.concluida ? <CheckCircle /> : <Circle />}
+                          </button>
+                          <div>
+                            <p className={`font-medium ${tarefa.concluida ? 'line-through text-blue-500/50' : 'text-blue-100'}`}>{tarefa.descricao}</p>
+                            <span className="text-[10px] text-blue-400/70 uppercase tracking-widest font-bold">{cliente?.nome || 'Sem cliente'}</span>
+                          </div>
+                        </div>
+                        <button onClick={() => deletarTarefa(tarefa.id)} className="text-blue-900 group-hover:text-red-500 transition-colors"><Trash2 size={16}/></button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* CALENDÁRIO INTERATIVO (Direita) */}
+              <div className="bg-slate-900/50 border border-blue-900/30 p-6 rounded-2xl backdrop-blur-md shadow-[0_0_20px_rgba(0,0,0,0.3)]">
+                <div className="flex items-center justify-between mb-6">
+                  <h2 className="flex items-center gap-2 text-xl font-semibold text-blue-300"><CalendarIcon size={20} /> Agenda</h2>
+                  <div className="flex gap-2">
+                    <button onClick={prevMonth} className="p-1 rounded hover:bg-blue-900/50 transition-colors"><ChevronLeft size={18}/></button>
+                    <span className="text-sm font-bold text-blue-100 w-24 text-center">{currentDate.toLocaleString('pt-BR', { month: 'long', year: 'numeric' })}</span>
+                    <button onClick={nextMonth} className="p-1 rounded hover:bg-blue-900/50 transition-colors"><ChevronRight size={18}/></button>
+                  </div>
+                </div>
+                
+                <div className="grid grid-cols-7 gap-2 text-center text-xs text-blue-500 mb-2 font-bold uppercase tracking-widest">
+                  <div>Dom</div><div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div>
+                </div>
+                <div className="grid grid-cols-7 gap-2">
+                  {blanks.map((_, i) => <div key={`blank-${i}`} />)}
+                  {days.map((day) => (
+                    <div key={day} className="h-8 w-full flex items-center justify-center rounded-lg bg-slate-950/50 border border-blue-900/20 text-blue-200 hover:border-blue-500 cursor-pointer transition-all hover:bg-blue-900/20 shadow-sm">
+                      {day}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    // ────────────────────────────────────────────────────────────────────────
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
